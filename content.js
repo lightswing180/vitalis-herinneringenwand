@@ -75,21 +75,21 @@ window.CONTENT = {
       home: { title: "Zo trekt u uw steunkousen aan", about: "hoe u uw steunkousen aantrekt", intro: "Zo trekt u uw steunkousen aan.", img: "images/steps/kousen-1.png" },
       keywords: ["kous", "kousen", "steunkous", "steunkousen", "compressie", "sok", "sokken", "been", "benen", "aantrekken"],
       steps: [
-        { img: "images/steps/kousen-1.png", art: "sun",   text: "Trek uw steunkousen 's ochtends aan. Dan zijn uw benen nog niet dik." },
-        { img: "images/steps/kousen-2.png", art: "glove", text: "Doe als het kan rubberen handschoenen aan. Dan heeft u meer grip op de kous." },
-        { img: "images/steps/kousen-3.png", art: "sock",  text: "Steek uw hand in de kous en pak de hiel vast. Draai de kous binnenstebuiten, tot aan de hiel." },
-        { img: "images/steps/kousen-4.png", art: "foot",  text: "Schuif uw voet erin, tot de hiel van de kous precies op uw hiel zit." },
+        { img: "images/steps/kousen-1.png", video: "videos/kousen-1.mp4", art: "sun",   text: "Trek uw steunkousen 's ochtends aan. Dan zijn uw benen nog niet dik." },
+        { img: "images/steps/kousen-2.png", video: "videos/kousen-2.mp4", art: "glove", text: "Doe als het kan rubberen handschoenen aan. Dan heeft u meer grip op de kous." },
+        { img: "images/steps/kousen-3.png", video: "videos/kousen-3.mp4", art: "sock",  text: "Steek uw hand in de kous en pak de hiel vast. Draai de kous binnenstebuiten, tot aan de hiel." },
+        { img: "images/steps/kousen-4.png", video: "videos/kousen-4.mp4", art: "foot",  text: "Schuif uw voet erin, tot de hiel van de kous precies op uw hiel zit." },
         { img: "images/steps/kousen-5.png", video: "videos/kousen-5.mp4", art: "up",    text: "Trek de kous rustig omhoog, stukje voor stukje. Strijk plooien glad met uw handen." },
-        { img: "images/steps/kousen-6.png", art: "knee",  text: "De bovenkant zit ongeveer twee vingers onder uw knieholte. Doet het pijn of knelt het? Vraag een verzorgende." }
+        { img: "images/steps/kousen-6.png", video: "videos/kousen-6.mp4", art: "knee",  text: "De bovenkant zit ongeveer twee vingers onder uw knieholte. Doet het pijn of knelt het? Vraag een verzorgende." }
       ]},
     { id: "dispenser", label: "De medicijndispenser", icon: "pill",
       home: { title: "Zo werkt uw medicijndispenser", about: "hoe de medicijndispenser werkt", intro: "Zo werkt uw medicijndispenser.", img: "images/steps/dispenser-1.png" },
       keywords: ["medicijn", "medicijnen", "pil", "pillen", "dispenser", "tablet", "tabletten", "medicatie", "apparaat", "piept"],
       steps: [
-        { img: "images/steps/dispenser-1.png", art: "bell",   text: "Als het tijd is voor uw medicijnen, piept de dispenser en gaat er een lampje branden." },
-        { img: "images/steps/dispenser-2.png", art: "button", text: "Druk op de grote knop. De dispenser geeft dan het zakje of bakje met uw medicijnen." },
-        { img: "images/steps/dispenser-3.png", art: "pill",   text: "Haal de medicijnen eruit en neem ze in met een glas water." },
-        { img: "images/steps/dispenser-4.png", art: "check",  text: "Klaar! Het piepen stopt. Vergeet u het? Dan krijgt een verzorgende vanzelf een seintje." }
+        { img: "images/steps/dispenser-1.png", video: "videos/dispenser-1.mp4", art: "bell",   text: "Als het tijd is voor uw medicijnen, piept de dispenser en gaat er een lampje branden." },
+        { img: "images/steps/dispenser-2.png", video: "videos/dispenser-2.mp4", art: "button", text: "Druk op de grote knop. De dispenser geeft dan het zakje of bakje met uw medicijnen." },
+        { img: "images/steps/dispenser-3.png", video: "videos/dispenser-3.mp4", art: "pill",   text: "Haal de medicijnen eruit en neem ze in met een glas water." },
+        { img: "images/steps/dispenser-4.png", video: "videos/dispenser-4.mp4", art: "check",  text: "Klaar! Het piepen stopt. Vergeet u het? Dan krijgt een verzorgende vanzelf een seintje." }
       ]}
   ],
 

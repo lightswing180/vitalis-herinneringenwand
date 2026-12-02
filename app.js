@@ -260,7 +260,7 @@
     const s = t.steps[i], last = i === t.steps.length - 1;
     bigText.innerHTML = `
       <div class="tstep">
-      <div class="tstep__pic"><span class="step__num">${i + 1}</span>${s.img ? `<img src="${s.img}" alt="">` : svg(s.art)}</div>
+      <div class="tstep__pic"><span class="step__num">${i + 1}</span>${s.video ? `<video src="${s.video}" poster="${s.img}" autoplay muted loop playsinline></video>` : s.img ? `<img src="${s.img}" alt="">` : svg(s.art)}</div>
       <div class="tstep__body">
       <button class="back" data-go="home">‹ Terug</button>
       <h2>${t.label}</h2>

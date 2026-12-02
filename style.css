@@ -141,7 +141,7 @@ h2{font:700 30px/1.2 "Libre Baskerville",serif;color:var(--green);margin:6px 0 1
 /* step layout: picture left (full height), text + buttons right */
 .tstep{display:flex;gap:26px;height:100%;margin:-28px -30px -24px -30px}
 .tstep__pic{position:relative;flex:0 0 40%;background:#fff;display:grid;place-items:center}
-.tstep__pic img{width:100%;height:100%;object-fit:cover}
+.tstep__pic img,.tstep__pic video{width:100%;height:100%;object-fit:cover}
 .tstep__pic svg{width:80%;height:80%}
 .tstep__pic .step__num{top:14px;left:14px;z-index:2}
 .tstep__body{flex:1;display:flex;flex-direction:column;padding:22px 26px 18px 0;min-width:0}

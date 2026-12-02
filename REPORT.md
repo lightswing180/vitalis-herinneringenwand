@@ -18,7 +18,7 @@ We have a working prototype of the interactive memory wall for Vitalis. It runs 
 | **Walk-past effect** | As someone walks past, each photo shifts and tilts slightly, like a lenticular card. When they stand still in front of a frame it settles flat. With nobody there the wall is still. A camera above the wall tracks the visitor; in the prototype the mouse plays the visitor. |
 | **Photo stories** | Tapping a photo fills the big frame with only that photo, slowly zooming in. Period sounds play first, then a narrator tells the story. Afterwards the wall returns to the home screen by itself. |
 | **Sound effects** | One soundscape per photo, generated live in the browser: a horse and cart on the cobbles, the Philips factory horn with bicycle bells, a steam train, a propeller plane, birds, church bells, a busy shopping street. |
-| **Home screen (how-to videos)** | The big frame plays the compression-sock instructions, one clip per step, then the medicine-dispenser instructions, and keeps alternating (about 30–35 seconds each). The narrator only speaks when someone is there. Steps without an AI video yet use a slowly zooming picture. |
+| **Home screen (how-to videos)** | The big frame plays the compression-sock instructions, one clip per step, then the medicine-dispenser instructions, and keeps alternating (about 30–35 seconds each). The narrator only speaks when someone is there. All 10 steps are AI video clips; the guided step screens loop the same clips. |
 | **Stap voor stap** | A big "☝ Stap voor stap" button, or saying "stap voor stap", switches to the guided mode for the topic on screen. |
 | **NFC bracelet** | A box below the main frame says "Houd uw armband hier". A scan shows photos the family sent, narrated, then returns home. **Demo:** clicking the box plays a fictional resident's family photos. |
 | **Narrator, step by step** | After "Ja", the narrator explains each step, asks "Is het gelukt?" and waits for a spoken "ja" or a tap on "Gelukt" before going on. After the last step it says goodbye and goes back home. |
@@ -44,7 +44,7 @@ We have a working prototype of the interactive memory wall for Vitalis. It runs 
     - The home screen now plays how-to videos per topic instead of asking a question, alternating socks and the dispenser.
     - "Stap voor stap" is available on request, by button or by voice.
     - The "Voor familie" QR card is replaced by an **NFC bracelet box**, with a click demo and fictional family photos.
-11. **AI video test.** One 5-second Higgsfield clip (MAGI-2) for step 5, pulling the sock up. The quality is good: smooth, same style, no warped hands. The other 9 steps are waiting for a go-ahead (about 112 credits).
+11. **AI video for all steps.** We tested one 5-second Higgsfield clip (MAGI-2) first. It looked good, so we made all 10: 6 for compression socks and 4 for the dispenser. We checked each clip frame by frame: smooth motion, same style, and the same dispenser throughout. The weakest is the gloves clip (step 2), where the grip dots fade halfway. The guided step screens now loop the clips too.
 
 ## Tested
 
@@ -75,7 +75,7 @@ We have a working prototype of the interactive memory wall for Vitalis. It runs 
 
 ## Costs so far
 
-- **Higgsfield:** 16 images (13 step pictures and 3 demo family photos) and 1 video clip, about 32 credits. About 465 credits are left.
+- **Higgsfield:** 16 images (13 step pictures and 3 demo family photos) and 10 video clips, about 145 credits. About 340 credits are left.
 - **Photos:** free (public domain, CC0 and CC BY-SA).
 
 ## Project files
