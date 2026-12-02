@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitalis Herinneringenwand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=8">
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <!-- small frames are inserted by app.js -->
+    <div id="frames"></div>
+
+    <!-- BIG FRAME -->
+    <section id="big" class="frame frame--big">
+      <div class="frame__mat">
+        <div class="big__inner">
+          <div class="big__text" id="bigText"></div>
+          <div class="big__photo" id="bigPhoto">
+            <img id="bigImg" alt="">
+            <div class="big__credit" id="bigCredit"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAMILY QR CARD -->
+    <section id="qr" class="frame frame--card">
+      <div class="frame__mat qr__inner">
+        <div class="qr__code"><svg id="qrSvg" viewBox="0 0 29 29" shape-rendering="crispEdges"></svg><span>QR-code · demo</span></div>
+        <div>
+          <div class="qr__kicker">Voor familie</div>
+          <div class="qr__title">Voeg samen herinneringen toe</div>
+          <div class="qr__body">Scan de QR-code om foto's en verhalen te delen.</div>
+        </div>
+      </div>
+    </section>
+
+    <div id="listening" hidden><span class="dot"></span> Ik luister…</div>
+    <div id="debug" hidden></div>
+  </div>
+</div>
+<script src="content.js?v=8"></script>
+<script src="sound.js?v=8"></script>
+<script src="illustrations.js?v=8"></script>
+<script src="app.js?v=8"></script>
+<script type="module" src="tracking.js?v=8"></script>
+</body>
+</html>
