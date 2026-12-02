@@ -99,7 +99,7 @@ stand: ${view}`;
 
   function setMode(mode) {          // "" = text + right side, "is-wide" = text only, "is-photo" = photo only
     stopConfirm(); stepToken++;          // leaving a step: stop listening for "ja"
-    bigInner.classList.remove("is-wide", "is-story", "is-photo", "is-home", "is-sleep");
+    bigInner.classList.remove("is-wide", "is-story", "is-photo", "is-home", "is-sleep", "is-fading");   // also end a half-done fade
     mode.split(" ").filter(Boolean).forEach(m => bigInner.classList.add(m));
   }
 
@@ -138,9 +138,19 @@ stand: ${view}`;
     if (token !== homeToken || view !== "home") return;
     if (i >= ht.steps.length) { homeIndex++; playHome(true); return; }          // video finished -> next topic
     const s = ht.steps[i], box = $("#clip");
-    box.innerHTML = `<span class="step__num">${i + 1}</span>` + (s.video
-      ? `<video src="${s.video}" muted autoplay playsinline></video>`
-      : `<img src="${s.img}" alt="" class="kb">`);
+    // No white flash between clips: the new clip starts on top of the old one, showing the step picture
+    // (poster) until its first frame is ready; only then is the previous clip removed.
+    const old = [...box.querySelectorAll("video, img")];
+    box.querySelector(".step__num")?.remove();
+    box.insertAdjacentHTML("beforeend", `<span class="step__num">${i + 1}</span>` + (s.video
+      ? `<video src="${s.video}" poster="${s.img}" muted autoplay playsinline preload="auto"></video>`
+      : `<img src="${s.img}" alt="" class="kb">`));
+    const fresh = box.querySelector("video:last-of-type, img:last-of-type");
+    const dropOld = () => old.forEach(o => o.remove());
+    if (fresh.tagName === "VIDEO") fresh.addEventListener("loadeddata", dropOld, { once: true }); else fresh.onload = dropOld;
+    setTimeout(dropOld, 1500);
+    // preload the next clip so it is ready in time
+    const nxt = ht.steps[i + 1]; if (nxt && nxt.video) { const pl = document.createElement("link"); pl.rel = "preload"; pl.as = "video"; pl.href = nxt.video; document.head.appendChild(pl); }
     $("#clipStep").textContent = `Stap ${i + 1} van ${ht.steps.length}`;
     // a clip ends when its video (or 6 s for a still picture) has played AND the narrator is done with it
     let mediaDone = false, voiceDone = true;
