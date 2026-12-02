@@ -25,62 +25,41 @@
   });
   document.addEventListener("mouseleave", () => { if (VIEWER.source === "mouse") VIEWER.lastSeen = 0; });
 
-  /* ---------------- small frames ---------------- */
+  /* ---------------- small frames (still pictures) ---------------- */
   const framesEl = $("#frames");
   const frames = C.photos.map((p) => {
-    const el = document.createElement("button");
-    el.className = `frame frame--small shape-${p.shape}`;
+    const el = document.createElement("div");
+    el.className = `frame frame--small shape-${p.shape}${p.print ? " is-newsprint" : ""}`;
     el.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px`;
-    el.setAttribute("aria-label", `${p.title}, ${p.year}`);
     el.innerHTML = `<div class="frame__mat"><div class="frame__window">
-        <img src="${p.img}" alt="" style="object-position:${p.focus}" draggable="false">
-        <div class="frame__sheen"></div></div></div>`;
-    el.addEventListener("click", () => openStory(p, el));
+        <img class="photo" src="${p.print || p.img}" alt="" style="object-position:${p.focus}" draggable="false">
+        <img class="family-photo" alt="" draggable="false"></div></div>`;
     framesEl.appendChild(el);
-    return { p, el, img: el.querySelector("img"), sheen: el.querySelector(".frame__sheen"),
-      cx: p.x + p.w / 2, cur: { tx: 0, ry: 0, s: 1, sh: 0 }, stillSince: 0, settled: false };
+    return { p, el, family: el.querySelector(".family-photo") };
   });
 
-  /* ---------------- walk-past motion loop ---------------- */
-  let vx = W / 2, lastVx = W / 2, speed = 0, lastT = performance.now();
-  let bigStill = 0, lastGreet = -1e9, presentNow = false;
-  const lerp = (a, b, t) => a + (b - a) * t;
+  /* ---------------- presence: is someone near the wall? ----------------
+     Camera (tracking.js) or, in the prototype, mouse movement. A tap also counts. */
+  const SLEEP_AFTER = 12000;                       // nobody near for 12 s -> sleep mode
+  let presentNow = false, lastPresent = performance.now(), lastGreet = -1e9;
   function tick(t) {
-    const dt = Math.max(1, t - lastT); lastT = t;
     const present = VIEWER.source === "camera" ? VIEWER.present : (t - VIEWER.lastSeen < 2500);
-    vx = lerp(vx, VIEWER.x, 0.12);
-    speed = lerp(speed, Math.abs(vx - lastVx) / dt * 1000, 0.1); // px per second
-    lastVx = vx;
-
-    for (const f of frames) {
-      const d = Math.max(-1, Math.min(1, (vx - f.cx) / 900));      // -1..1: where the visitor is relative to this frame
-      const inFront = Math.abs(vx - f.cx) < f.p.w / 2 + 40;
-      if (present && inFront && speed < 60) { f.stillSince ||= t; } else { f.stillSince = 0; }
-      f.settled = present && f.stillSince && t - f.stillSince > 700;
-      f.el.classList.toggle("is-settled", !!f.settled);
-
-      let target;
-      if (!present || f.settled) target = { tx: 0, ry: 0, s: 1, sh: 0 };     // quiet or standing in front: flat & still
-      else target = { tx: -d * 42, ry: d * 14, s: 1.06, sh: Math.min(1, speed / 300) };
-      const k = f.settled ? 0.06 : 0.1;
-      for (const key in target) f.cur[key] = lerp(f.cur[key], target[key], k);
-
-      f.img.style.transform = `translateX(${f.cur.tx}px) scale(${f.cur.s})`;
-      f.el.style.transform = `perspective(900px) rotateY(${f.cur.ry}deg)`;
-      f.sheen.style.opacity = (0.15 + f.cur.sh * 0.6) * Math.min(1, Math.abs(f.cur.ry) / 4);
-      f.sheen.style.backgroundPosition = `${50 + d * 60}% 0`;
-    }
-    // someone stops in front of the big frame on the home screen -> the narrator asks the question once
-    const atBig = present && Math.abs(vx - 954) < 420 && speed < 60;
-    bigStill = atBig ? (bigStill || t) : 0;
-    if (view === "home" && bigStill && t - bigStill > 1500 && t - lastGreet > 60000) { lastGreet = t; greet(); }
+    if (present) lastPresent = t;
+    if (present && !presentNow) onArrive(t);       // someone just walked up
     presentNow = present;
-
+    if (view === "home" && !familyOn && t - lastPresent > SLEEP_AFTER) sleep();
     if (debugOn) debugEl.textContent =
-      `bron: ${VIEWER.source}${VIEWER.camError ? " (" + VIEWER.camError + ")" : ""}\naanwezig: ${present}\nx: ${vx.toFixed(0)}  snelheid: ${speed.toFixed(0)} px/s`;
+      `bron: ${VIEWER.source}${VIEWER.camError ? " (" + VIEWER.camError + ")" : ""}
+aanwezig: ${present}
+stand: ${view}`;
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
+  function onArrive(t) {
+    if (view === "sleep") home();
+    if (view === "home" && t - lastGreet > 60000) { lastGreet = t; greet(); }
+  }
+  addEventListener("pointerdown", () => { lastPresent = performance.now(); if (view === "sleep") home(); }, true);
 
   /* ---------------- narrator ---------------- */
   const synth = window.speechSynthesis;
@@ -110,18 +89,17 @@
   /* ---------------- big frame views ---------------- */
   const bigText = $("#bigText"), bigInner = $(".big__inner");
   let bigImg = $("#bigImg"), bigCredit = $("#bigCredit");
-  let rotTimer = null, view = "home";
+  let view = "home";
   function setPhoto(src, credit) {
     bigImg.style.opacity = 0;
     setTimeout(() => { bigImg.src = src; bigImg.onload = () => (bigImg.style.opacity = 1); }, 250);
     bigCredit.textContent = credit || "";
   }
-  function clearActive() { frames.forEach(f => f.el.classList.remove("is-active")); }
   const today = () => new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
 
   function setMode(mode) {          // "" = text + right side, "is-wide" = text only, "is-photo" = photo only
     stopConfirm(); stepToken++;          // leaving a step: stop listening for "ja"
-    bigInner.classList.remove("is-wide", "is-story", "is-photo", "is-home");
+    bigInner.classList.remove("is-wide", "is-story", "is-photo", "is-home", "is-sleep");
     mode.split(" ").filter(Boolean).forEach(m => bigInner.classList.add(m));
   }
 
@@ -131,7 +109,7 @@
   let homeIndex = 0, homeToken = 0, greeting = false;
   const homeTopic = () => homeTopics[homeIndex % homeTopics.length];
   function home() {
-    view = "home"; hush(); clearActive(); clearTimeout(storyTimer); window.SFX && SFX.stop();
+    view = "home"; hush();
     setMode("is-home");
     playHome(false);
   }
@@ -184,45 +162,12 @@
     });
   }
 
-  // STORY: tap a small frame -> only that photo in the big frame, sound + narrator, then back home.
-  let storyTimer = null;
-  function openStory(p, el) {
-    view = "story"; clearTimeout(storyTimer); setMode("is-photo");
-    clearActive(); el.classList.add("is-active");
-    flyTo(el, p);
-    bigText.innerHTML = "";
-    $("#bigPhoto").innerHTML = `<img id="bigImg" alt="${p.title}"><div class="big__credit" id="bigCredit"></div>
-      <button class="big__close" data-go="home" aria-label="Stoppen">✕</button>`;
-    rebindPhoto(); setPhoto(p.img, "");
-    window.SFX && SFX.play(p.id);
-    const text = `${p.title}, ${p.year}. ${p.story.join(" ")}`;
-    hush();
-    storyTimer = setTimeout(() => {                      // let the sounds set the scene first
-      window.SFX && SFX.duck(true);
-      say(text, () => {
-        window.SFX && SFX.duck(false);
-        storyTimer = setTimeout(() => { if (view === "story") home(); }, 4000);   // linger a moment, then home
-      });
-    }, 2200);
-    poke();
-  }
   function rebindPhoto() { bigImg = $("#bigImg"); bigCredit = $("#bigCredit"); }
 
-  function flyTo(el, p) {
-    const sr = stage.getBoundingClientRect(), s = sr.width / W;
-    const a = el.querySelector(".frame__window").getBoundingClientRect();
-    const b = $("#bigPhoto").getBoundingClientRect();
-    const r = (q) => ({ x: (q.left - sr.left) / s, y: (q.top - sr.top) / s, w: q.width / s, h: q.height / s });
-    const A = r(a), B = r(b);
-    const img = document.createElement("img");
-    img.src = p.img; img.className = "fly";
-    img.style.cssText += `left:${A.x}px;top:${A.y}px;width:${A.w}px;height:${A.h}px`;
-    stage.appendChild(img);
-    img.animate([
-      { left: A.x + "px", top: A.y + "px", width: A.w + "px", height: A.h + "px", opacity: 1 },
-      { left: B.x + "px", top: B.y + "px", width: B.w + "px", height: B.h + "px", opacity: 1, offset: .85 },
-      { left: B.x + "px", top: B.y + "px", width: B.w + "px", height: B.h + "px", opacity: 0 }
-    ], { duration: 900, easing: "cubic-bezier(.3,.7,.2,1)" }).onfinish = () => img.remove();
+  // SLEEP: nobody near -> the big frame quietly shows an old painting until someone walks up or taps.
+  function sleep() {
+    view = "sleep"; homeToken++; hush(); setMode("is-photo is-sleep"); bigText.innerHTML = "";
+    $("#bigPhoto").innerHTML = `<img class="painting" src="${C.sleepPainting.img}" alt="">`;
   }
 
   /* ----- help ----- */
@@ -243,7 +188,7 @@
     : `<svg viewBox="0 0 180 180" aria-hidden="true">${ICONS[k] || ""}</svg>`;
 
   function help(msg) {
-    view = "help"; clearInterval(rotTimer); clearActive(); window.SFX && SFX.stop(); setMode("is-wide");
+    view = "help"; setMode("is-wide");
     bigText.innerHTML = `
       <button class="back" data-go="home">‹ Terug</button>
       <h2>Waar kan ik u mee helpen?</h2>
@@ -360,12 +305,12 @@
   let idle = 0;
   const poke = () => (idle = performance.now());
   ["pointerdown", "keydown"].forEach(ev => addEventListener(ev, poke));
-  setInterval(() => { if (view !== "home" && performance.now() - idle > 120000 && !(synth && synth.speaking)) home(); }, 5000);
+  setInterval(() => { if (!["home", "sleep"].includes(view) && performance.now() - idle > 120000 && !(synth && synth.speaking)) home(); }, 5000);
 
   /* ----- NFC bracelet: photos and videos from the resident's own family -----
      Every way in ends at nfcScan(tagId): the demo click, a USB-serial Arduino (press N to connect),
      or a reader that types the tag id followed by Enter (keyboard-style reader). */
-  let familyTimer = null, familyEnd = null;
+  let familyEnd = null, familyOn = false;
   function nfcScan(tagId) {
     const id = String(tagId).trim().toUpperCase();
     const r = C.residents[id];
@@ -375,29 +320,23 @@
   }
   window.nfcScan = nfcScan;
 
+  // The family photos replace the old photos in the 7 small frames for 15 seconds.
+  // The big frame keeps showing the how-to explanation.
   function openFamily(r) {
-    view = "family"; clearTimeout(familyTimer); clearTimeout(familyEnd); clearTimeout(storyTimer); window.SFX && SFX.stop();
-    setMode("is-photo"); clearActive(); bigText.innerHTML = "";
+    clearTimeout(familyEnd); familyOn = true;
+    if (view === "sleep") home();
+    lastPresent = performance.now();
     $("#nfc").classList.add("is-scanned"); setTimeout(() => $("#nfc").classList.remove("is-scanned"), 1500);
-    $("#bigPhoto").innerHTML = `<div class="family" id="family"></div><button class="big__close" data-go="home" aria-label="Stoppen">✕</button>`;
-    hush();
-    // the family photos stay in the big frame for 15 seconds in total, then the wall goes back home
-    const TOTAL = 15000, per = TOTAL / r.items.length;
-    familyEnd = setTimeout(() => { if (view === "family") home(); }, TOTAL);
-    let i = 0;
-    const show = () => {
-      if (view !== "family" || i >= r.items.length) return;
-      const it = r.items[i++], box = $("#family");
-      const el = it.video ? `<video src="${it.video}" autoplay playsinline></video>` : `<img src="${it.img}" alt="">`;
-      box.insertAdjacentHTML("beforeend", `<div class="family__slide">${el}</div>`);
-      const slides = box.querySelectorAll(".family__slide");
-      requestAnimationFrame(() => slides[slides.length - 1].classList.add("is-on"));
-      if (slides.length > 1) setTimeout(() => slides[0].remove(), 1200);
-      const line = i === 1 ? `Hallo ${r.name}! ${it.says}` : it.says;
-      say(line);
-      familyTimer = setTimeout(show, per);
-    };
-    show();
+    frames.forEach((f, n) => {
+      const it = r.items[n % r.items.length];
+      setTimeout(() => { f.family.src = it.img; f.el.classList.add("is-family"); }, n * 150);   // ripple across the wall
+    });
+    say(`Hallo ${r.name}! Hier zijn de foto's van uw familie.`);
+    familyEnd = setTimeout(closeFamily, 15000);
+  }
+  function closeFamily() {
+    clearTimeout(familyEnd); familyOn = false; lastPresent = performance.now();
+    frames.forEach((f, n) => setTimeout(() => f.el.classList.remove("is-family"), n * 150));
   }
 
   $("#nfc").addEventListener("click", () => nfcScan(C.demoTag));     // DEMO: a click = scanning the demo bracelet

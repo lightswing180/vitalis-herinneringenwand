@@ -174,3 +174,19 @@ h2{font:700 30px/1.2 "Libre Baskerville",serif;color:var(--green);margin:6px 0 1
 .family__slide{position:absolute;inset:0;opacity:0;transition:opacity 1.2s}
 .family__slide.is-on{opacity:1}
 .family__slide img,.family__slide video{width:100%;height:100%;object-fit:cover;animation:kenburns 14s ease-out forwards}
+
+/* small frames are still pictures now */
+.frame--small{cursor:default}
+.frame__window img.photo{inset:0;width:100%;height:100%;transform:none}
+/* newspaper / low-quality print look on some photos */
+.is-newsprint .frame__window img.photo{image-rendering:auto;filter:grayscale(1) contrast(1.25) sepia(.35) brightness(1.02)}
+.is-newsprint .frame__window::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.55;
+  background:radial-gradient(circle at 1px 1px,rgba(30,25,15,.55) .8px,transparent 1.3px) 0 0/3px 3px,
+             linear-gradient(rgba(240,228,200,.35),rgba(240,228,200,.35))}
+/* NFC: family photos fade in over the old photos */
+.frame__window img.family-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%;opacity:0;transition:opacity 1s;filter:none}
+.frame--small.is-family img.family-photo{opacity:1}
+.frame--small.is-family .frame__window::after{opacity:0}
+/* sleep mode: the big frame shows an old painting */
+.big__inner.is-sleep .big__photo{background:#2b2418}
+.big__photo img.painting{width:100%;height:100%;object-fit:cover;animation:none;filter:saturate(.95)}

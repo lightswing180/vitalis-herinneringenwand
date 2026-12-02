@@ -14,7 +14,7 @@ We have a working prototype of the interactive memory wall for Vitalis. It runs 
 
 | Part | How it works |
 |---|---|
-| **7 photo frames** | Real old Eindhoven photos (1902–1958) in different frame shapes: arch, oval, rounded and square. No text on them. |
+| **7 photo frames** | Real old Eindhoven photos (1902–1958) in different frame shapes. Still pictures with no text; three have an old-newspaper look. |
 | **Walk-past effect** | As someone walks past, each photo shifts and tilts slightly, like a lenticular card. When they stand still in front of a frame it settles flat. With nobody there the wall is still. A camera above the wall tracks the visitor; in the prototype the mouse plays the visitor. |
 | **Photo stories** | Tapping a photo fills the big frame with only that photo, slowly zooming in. Period sounds play first, then a narrator tells the story. Afterwards the wall returns to the home screen by itself. |
 | **Sound effects** | One soundscape per photo, generated live in the browser: a horse and cart on the cobbles, the Philips factory horn with bicycle bells, a steam train, a propeller plane, birds, church bells, a busy shopping street. |
@@ -77,6 +77,15 @@ We have a working prototype of the interactive memory wall for Vitalis. It runs 
 
 - **Higgsfield:** 16 images (13 step pictures and 3 demo family photos) and 10 video clips, about 144 credits. About 354 credits are left.
 - **Photos:** free (public domain, CC0 and CC BY-SA).
+
+## Feedback round 3 (latest)
+
+- **Still pictures.** The walk-past motion is removed. The old photos simply hang still.
+- **No more stories or sounds** with the photos. Tapping a photo does nothing now.
+- **Newspaper look.** Three photos (Rechtestraat 1902, the town hall in 1904, the station platform in 1955) are shown low-resolution, grainy and halftoned, like an old newspaper clipping. The other four are normal.
+- **Voice only when someone is there.** The narrator greets a visitor who walks up (at most once a minute) and reads along with the how-to only while someone is near. Taps on buttons still trigger the voice.
+- **Sleep mode.** After 12 seconds with nobody near, the big frame shows Van Gogh's *Water mill at Kollen near Nuenen* (1884, public domain). It wakes when someone walks up or taps.
+- **NFC photos in the small frames.** A bracelet scan fades the family photos into all 7 small frames for 15 seconds, then back to the old photos. The big frame keeps showing the how-to. The demo now has 7 fictional family photos (4 more generated).
 
 ## Project files
 
