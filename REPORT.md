@@ -75,7 +75,7 @@ We have a working prototype of the interactive memory wall for Vitalis. It runs 
 
 ## Costs so far
 
-- **Higgsfield:** 16 images (13 step pictures and 3 demo family photos) and 10 video clips, about 145 credits. About 340 credits are left.
+- **Higgsfield:** 16 images (13 step pictures and 3 demo family photos) and 10 video clips, about 144 credits. About 354 credits are left.
 - **Photos:** free (public domain, CC0 and CC BY-SA).
 
 ## Project files
