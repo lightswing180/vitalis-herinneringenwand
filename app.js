@@ -365,7 +365,7 @@
   /* ----- NFC bracelet: photos and videos from the resident's own family -----
      Every way in ends at nfcScan(tagId): the demo click, a USB-serial Arduino (press N to connect),
      or a reader that types the tag id followed by Enter (keyboard-style reader). */
-  let familyTimer = null;
+  let familyTimer = null, familyEnd = null;
   function nfcScan(tagId) {
     const id = String(tagId).trim().toUpperCase();
     const r = C.residents[id];
@@ -376,23 +376,26 @@
   window.nfcScan = nfcScan;
 
   function openFamily(r) {
-    view = "family"; clearTimeout(familyTimer); clearTimeout(storyTimer); window.SFX && SFX.stop();
+    view = "family"; clearTimeout(familyTimer); clearTimeout(familyEnd); clearTimeout(storyTimer); window.SFX && SFX.stop();
     setMode("is-photo"); clearActive(); bigText.innerHTML = "";
     $("#nfc").classList.add("is-scanned"); setTimeout(() => $("#nfc").classList.remove("is-scanned"), 1500);
     $("#bigPhoto").innerHTML = `<div class="family" id="family"></div><button class="big__close" data-go="home" aria-label="Stoppen">✕</button>`;
     hush();
+    // the family photos stay in the big frame for 15 seconds in total, then the wall goes back home
+    const TOTAL = 15000, per = TOTAL / r.items.length;
+    familyEnd = setTimeout(() => { if (view === "family") home(); }, TOTAL);
     let i = 0;
     const show = () => {
-      if (view !== "family") return;
-      if (i >= r.items.length) { say(`Dat waren de foto's van uw familie. Fijne dag, ${r.name}!`, () => { if (view === "family") home(); }); return; }
+      if (view !== "family" || i >= r.items.length) return;
       const it = r.items[i++], box = $("#family");
       const el = it.video ? `<video src="${it.video}" autoplay playsinline></video>` : `<img src="${it.img}" alt="">`;
       box.insertAdjacentHTML("beforeend", `<div class="family__slide">${el}</div>`);
       const slides = box.querySelectorAll(".family__slide");
       requestAnimationFrame(() => slides[slides.length - 1].classList.add("is-on"));
       if (slides.length > 1) setTimeout(() => slides[0].remove(), 1200);
-      const line = i === 1 ? `Hallo ${r.name}! U heeft nieuwe foto's van uw familie. ${it.says}` : it.says;
-      say(line, () => { familyTimer = setTimeout(show, 2500); });
+      const line = i === 1 ? `Hallo ${r.name}! ${it.says}` : it.says;
+      say(line);
+      familyTimer = setTimeout(show, per);
     };
     show();
   }

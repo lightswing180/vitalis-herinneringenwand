@@ -100,9 +100,9 @@ window.CONTENT = {
     DEMO: {
       name: "mevrouw Jansen",
       items: [
-        { img: "images/family-demo/1-park.png",   says: "Dit is uw kleindochter Sanne, met Tom en de kinderen in het park. Ze doen u de groeten." },
-        { img: "images/family-demo/2-strand.png", says: "Hier zijn Daan en Lotte op het strand. Ze hebben een groot zandkasteel gebouwd." },
-        { img: "images/family-demo/3-diner.png",  says: "En hier proosten uw dochter Anja en Peter op u. Met uw recept voor appeltaart!" }
+        { img: "images/family-demo/1-park.png",   says: "Uw kleindochter Sanne, met haar gezin in het park." },
+        { img: "images/family-demo/2-strand.png", says: "Daan en Lotte op het strand." },
+        { img: "images/family-demo/3-diner.png",  says: "Anja en Peter proosten op u!" }
       ]
     }
   }
