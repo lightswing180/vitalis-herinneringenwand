@@ -152,3 +152,25 @@ h2{font:700 30px/1.2 "Libre Baskerville",serif;color:var(--green);margin:6px 0 1
 .confirm{font-size:16px;color:var(--accent,#2E7D5B);margin-top:8px;min-height:22px;font-weight:600}
 .big__inner .big__text,.big__inner .big__photo{transition:opacity .6s}
 .big__inner.is-fading .big__text,.big__inner.is-fading .big__photo{opacity:0}
+
+/* home video */
+.clip-step{font:600 18px Inter;color:var(--muted);margin-top:6px}
+.btn--steps .ico{font-size:24px;margin-right:6px}
+.big__art--img video,.big__art--img img{width:100%;height:100%;object-fit:cover}
+.big__art--img .step__num{position:absolute;top:12px;left:12px;z-index:2}
+.kb{animation:kenburns 7s ease-out forwards}
+
+/* NFC box */
+.frame--card{cursor:pointer}
+.nfc__inner{position:absolute;inset:6px;display:flex;align-items:center;gap:20px;background:var(--mat);padding:10px 22px;border-radius:6px}
+.nfc__pad{position:relative;width:104px;height:104px;flex:none}
+.nfc__pad svg{width:100%;height:100%}
+.nfc__ring{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 0 rgba(46,125,91,.45);animation:nfcPulse 2.4s infinite}
+@keyframes nfcPulse{0%{box-shadow:0 0 0 0 rgba(46,125,91,.45)}70%{box-shadow:0 0 0 18px rgba(46,125,91,0)}100%{box-shadow:0 0 0 0 rgba(46,125,91,0)}}
+#nfc.is-scanned .nfc__inner{background:#dcefe2}
+
+/* family photos */
+.family{position:absolute;inset:0;background:#111}
+.family__slide{position:absolute;inset:0;opacity:0;transition:opacity 1.2s}
+.family__slide.is-on{opacity:1}
+.family__slide img,.family__slide video{width:100%;height:100%;object-fit:cover;animation:kenburns 14s ease-out forwards}

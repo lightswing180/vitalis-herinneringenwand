@@ -72,18 +72,18 @@ window.CONTENT = {
   // Hulpmiddelen. VOORBEELDTEKSTEN — moeten door Vitalis-zorgmedewerkers worden gecontroleerd.
   topics: [
     { id: "kousen", label: "Steunkousen aantrekken", icon: "sock",
-      home: { question: "Hulp nodig bij het aantrekken van uw steunkousen?", ask: "Heeft u hulp nodig bij het aantrekken van uw steunkousen?", img: "images/steps/kousen-1.png" },
+      home: { title: "Zo trekt u uw steunkousen aan", about: "hoe u uw steunkousen aantrekt", intro: "Zo trekt u uw steunkousen aan.", img: "images/steps/kousen-1.png" },
       keywords: ["kous", "kousen", "steunkous", "steunkousen", "compressie", "sok", "sokken", "been", "benen", "aantrekken"],
       steps: [
         { img: "images/steps/kousen-1.png", art: "sun",   text: "Trek uw steunkousen 's ochtends aan. Dan zijn uw benen nog niet dik." },
         { img: "images/steps/kousen-2.png", art: "glove", text: "Doe als het kan rubberen handschoenen aan. Dan heeft u meer grip op de kous." },
         { img: "images/steps/kousen-3.png", art: "sock",  text: "Steek uw hand in de kous en pak de hiel vast. Draai de kous binnenstebuiten, tot aan de hiel." },
         { img: "images/steps/kousen-4.png", art: "foot",  text: "Schuif uw voet erin, tot de hiel van de kous precies op uw hiel zit." },
-        { img: "images/steps/kousen-5.png", art: "up",    text: "Trek de kous rustig omhoog, stukje voor stukje. Strijk plooien glad met uw handen." },
+        { img: "images/steps/kousen-5.png", video: "videos/kousen-5.mp4", art: "up",    text: "Trek de kous rustig omhoog, stukje voor stukje. Strijk plooien glad met uw handen." },
         { img: "images/steps/kousen-6.png", art: "knee",  text: "De bovenkant zit ongeveer twee vingers onder uw knieholte. Doet het pijn of knelt het? Vraag een verzorgende." }
       ]},
     { id: "dispenser", label: "De medicijndispenser", icon: "pill",
-      home: { question: "Hulp nodig bij uw medicijndispenser?", ask: "Wilt u weten hoe de medicijndispenser werkt?", img: "images/steps/dispenser-1.png" },
+      home: { title: "Zo werkt uw medicijndispenser", about: "hoe de medicijndispenser werkt", intro: "Zo werkt uw medicijndispenser.", img: "images/steps/dispenser-1.png" },
       keywords: ["medicijn", "medicijnen", "pil", "pillen", "dispenser", "tablet", "tabletten", "medicatie", "apparaat", "piept"],
       steps: [
         { img: "images/steps/dispenser-1.png", art: "bell",   text: "Als het tijd is voor uw medicijnen, piept de dispenser en gaat er een lampje branden." },
@@ -91,5 +91,19 @@ window.CONTENT = {
         { img: "images/steps/dispenser-3.png", art: "pill",   text: "Haal de medicijnen eruit en neem ze in met een glas water." },
         { img: "images/steps/dispenser-4.png", art: "check",  text: "Klaar! Het piepen stopt. Vergeet u het? Dan krijgt een verzorgende vanzelf een seintje." }
       ]}
-  ]
+  ],
+
+  // NFC bracelets -> resident and the photos/videos their family sent. DEMO DATA: fictional people.
+  // Later this comes from the family app / server; the Arduino sends the tag id of the bracelet.
+  demoTag: "DEMO",
+  residents: {
+    DEMO: {
+      name: "mevrouw Jansen",
+      items: [
+        { img: "images/family-demo/1-park.png",   says: "Dit is uw kleindochter Sanne, met Tom en de kinderen in het park. Ze doen u de groeten." },
+        { img: "images/family-demo/2-strand.png", says: "Hier zijn Daan en Lotte op het strand. Ze hebben een groot zandkasteel gebouwd." },
+        { img: "images/family-demo/3-diner.png",  says: "En hier proosten uw dochter Anja en Peter op u. Met uw recept voor appeltaart!" }
+      ]
+    }
+  }
 };

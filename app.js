@@ -43,7 +43,7 @@
 
   /* ---------------- walk-past motion loop ---------------- */
   let vx = W / 2, lastVx = W / 2, speed = 0, lastT = performance.now();
-  let bigStill = 0, lastGreet = -1e9;
+  let bigStill = 0, lastGreet = -1e9, presentNow = false;
   const lerp = (a, b, t) => a + (b - a) * t;
   function tick(t) {
     const dt = Math.max(1, t - lastT); lastT = t;
@@ -73,7 +73,8 @@
     // someone stops in front of the big frame on the home screen -> the narrator asks the question once
     const atBig = present && Math.abs(vx - 954) < 420 && speed < 60;
     bigStill = atBig ? (bigStill || t) : 0;
-    if (view === "home" && bigStill && t - bigStill > 1500 && t - lastGreet > 60000) { lastGreet = t; const ht = homeTopic(); say(`Hallo! ${ht.home.ask} Zeg ja, of tik op ja. Dan laat ik het u stap voor stap zien.`, () => { if (view === "home") askConfirm({ yes: () => topic(ht.id), repeat: () => {} }); }); }
+    if (view === "home" && bigStill && t - bigStill > 1500 && t - lastGreet > 60000) { lastGreet = t; greet(); }
+    presentNow = present;
 
     if (debugOn) debugEl.textContent =
       `bron: ${VIEWER.source}${VIEWER.camError ? " (" + VIEWER.camError + ")" : ""}\naanwezig: ${present}\nx: ${vx.toFixed(0)}  snelheid: ${speed.toFixed(0)} px/s`;
@@ -124,41 +125,63 @@
     mode.split(" ").filter(Boolean).forEach(m => bigInner.classList.add(m));
   }
 
-  // HOME: the big frame offers help with one topic, and switches topic every 30-45 seconds.
+  // HOME: the big frame plays the "how to" video of one topic (one clip per step), then switches to the next topic.
+  // Someone who wants it slower taps "Stap voor stap" or says "stap voor stap" -> guided steps with confirmation.
   const homeTopics = C.topics.filter(t => t.home);
-  let homeIndex = 0, homeTimer = null;
+  let homeIndex = 0, homeToken = 0, greeting = false;
   const homeTopic = () => homeTopics[homeIndex % homeTopics.length];
   function home() {
     view = "home"; hush(); clearActive(); clearTimeout(storyTimer); window.SFX && SFX.stop();
     setMode("is-home");
-    renderHome();
-    scheduleHomeSwitch();
+    playHome(false);
   }
-  function renderHome(fade) {
-    const ht = homeTopic();
+  function playHome(fade) {
+    const token = ++homeToken, ht = homeTopic();
     const paint = () => {
+      if (token !== homeToken) return;
       bigText.innerHTML = `
         <div class="brand">Vitalis</div>
         <div class="meta">${today()}</div>
-        <h1>${ht.home.question}</h1>
+        <h1>${ht.home.title}</h1>
+        <div class="clip-step" id="clipStep"></div>
         <div class="spacer"></div>
         <div class="btns">
-          <button class="btn btn--big" data-topic="${ht.id}">Ja, laat het zien</button>
+          <button class="btn btn--big btn--steps" data-topic="${ht.id}"><span class="ico">☝</span> Stap voor stap</button>
           <button class="btn btn--ghost" data-go="help">Andere vraag</button>
         </div>`;
-      $("#bigPhoto").innerHTML = `<img id="bigImg" alt=""><div class="big__credit" id="bigCredit"></div><div class="big__art big__art--img"><img src="${ht.home.img}" alt=""></div>`;
+      $("#bigPhoto").innerHTML = `<img id="bigImg" alt=""><div class="big__credit" id="bigCredit"></div><div class="big__art big__art--img" id="clip"></div>`;
       rebindPhoto();
       bigInner.classList.remove("is-fading");
+      playClip(token, ht, 0);
     };
     if (fade) { bigInner.classList.add("is-fading"); setTimeout(paint, 600); } else paint();
   }
-  function scheduleHomeSwitch() {
-    clearTimeout(homeTimer);
-    homeTimer = setTimeout(() => {
-      // only switch when the wall is on home, nobody is standing at the big frame and the narrator is quiet
-      if (view === "home" && !bigStill && !(synth && synth.speaking) && homeTopics.length > 1) { homeIndex++; renderHome(true); }
-      scheduleHomeSwitch();
-    }, (30 + Math.random() * 15) * 1000);
+  function playClip(token, ht, i) {
+    if (token !== homeToken || view !== "home") return;
+    if (i >= ht.steps.length) { homeIndex++; playHome(true); return; }          // video finished -> next topic
+    const s = ht.steps[i], box = $("#clip");
+    box.innerHTML = `<span class="step__num">${i + 1}</span>` + (s.video
+      ? `<video src="${s.video}" muted autoplay playsinline></video>`
+      : `<img src="${s.img}" alt="" class="kb">`);
+    $("#clipStep").textContent = `Stap ${i + 1} van ${ht.steps.length}`;
+    // a clip ends when its video (or 6 s for a still picture) has played AND the narrator is done with it
+    let mediaDone = false, voiceDone = true;
+    const finish = () => { if (mediaDone && voiceDone) playClip(token, ht, i + 1); };
+    const v = box.querySelector("video");
+    if (v) { v.onended = () => { mediaDone = true; finish(); }; v.onerror = () => setTimeout(() => { mediaDone = true; finish(); }, 6000); }
+    else setTimeout(() => { mediaDone = true; finish(); }, 6000);
+    if (presentNow && !greeting) {                                           // only narrate when someone is there
+      voiceDone = false;
+      say(`${i === 0 ? ht.home.intro + " " : ""}${s.text}`, () => { voiceDone = true; finish(); });
+    }
+  }
+  function greet() {
+    const ht = homeTopic(); greeting = true;
+    say(`Hallo! Hier ziet u ${ht.home.about}. Wilt u het rustig stap voor stap doen? Zeg dan: stap voor stap. Of tik op de knop.`, () => {
+      if (view !== "home") { greeting = false; return; }
+      askConfirm({ yes: () => { greeting = false; topic(ht.id); }, repeat: () => {} });
+      setTimeout(() => { greeting = false; }, 9000);
+    });
   }
 
   // STORY: tap a small frame -> only that photo in the big frame, sound + narrator, then back home.
@@ -275,7 +298,7 @@
 
   /* ----- spoken confirmation: listens briefly for "ja" / "nog een keer" ----- */
   let stepToken = 0, confirmRec = null;
-  const YES = /\b(ja|jawel|gelukt|klaar|volgende|verder|oke|okay|ok|goed|zit goed)\b/;
+  const YES = /\b(ja|jawel|gelukt|klaar|volgende|verder|oke|okay|ok|goed|zit goed|stap voor stap|stap|stappen)\b/;
   const REPEAT = /\b(nee|nog een keer|nog eens|herhaal|opnieuw|wat|pardon|niet gelukt)\b/;
   function stopConfirm() { if (confirmRec) { try { confirmRec.abort(); } catch {} confirmRec = null; } $("#listening").hidden = true; }
   function askConfirm({ yes, repeat }) {
@@ -339,23 +362,76 @@
   ["pointerdown", "keydown"].forEach(ev => addEventListener(ev, poke));
   setInterval(() => { if (view !== "home" && performance.now() - idle > 120000 && !(synth && synth.speaking)) home(); }, 5000);
 
-  /* ----- demo QR ----- */
-  (function qr() {
-    let seed = 7, out = "";
-    const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-    const finder = (x, y) => `<path d="M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5z" fill-rule="evenodd"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
-    for (let y = 1; y < 28; y++) for (let x = 1; x < 28; x++) {
-      const inF = (x < 9 && y < 9) || (x > 19 && y < 9) || (x < 9 && y > 19);
-      if (!inF && rnd() > .52) out += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
-    }
-    $("#qrSvg").innerHTML = `<g fill="#173d2c">${finder(1, 1)}${finder(21, 1)}${finder(1, 21)}${out}</g>`;
-  })();
+  /* ----- NFC bracelet: photos and videos from the resident's own family -----
+     Every way in ends at nfcScan(tagId): the demo click, a USB-serial Arduino (press N to connect),
+     or a reader that types the tag id followed by Enter (keyboard-style reader). */
+  let familyTimer = null;
+  function nfcScan(tagId) {
+    const id = String(tagId).trim().toUpperCase();
+    const r = C.residents[id];
+    poke();
+    if (!r) { say("Deze armband ken ik nog niet. Vraag het gerust aan een verzorgende."); return; }
+    openFamily(r);
+  }
+  window.nfcScan = nfcScan;
+
+  function openFamily(r) {
+    view = "family"; clearTimeout(familyTimer); clearTimeout(storyTimer); window.SFX && SFX.stop();
+    setMode("is-photo"); clearActive(); bigText.innerHTML = "";
+    $("#nfc").classList.add("is-scanned"); setTimeout(() => $("#nfc").classList.remove("is-scanned"), 1500);
+    $("#bigPhoto").innerHTML = `<div class="family" id="family"></div><button class="big__close" data-go="home" aria-label="Stoppen">✕</button>`;
+    hush();
+    let i = 0;
+    const show = () => {
+      if (view !== "family") return;
+      if (i >= r.items.length) { say(`Dat waren de foto's van uw familie. Fijne dag, ${r.name}!`, () => { if (view === "family") home(); }); return; }
+      const it = r.items[i++], box = $("#family");
+      const el = it.video ? `<video src="${it.video}" autoplay playsinline></video>` : `<img src="${it.img}" alt="">`;
+      box.insertAdjacentHTML("beforeend", `<div class="family__slide">${el}</div>`);
+      const slides = box.querySelectorAll(".family__slide");
+      requestAnimationFrame(() => slides[slides.length - 1].classList.add("is-on"));
+      if (slides.length > 1) setTimeout(() => slides[0].remove(), 1200);
+      const line = i === 1 ? `Hallo ${r.name}! U heeft nieuwe foto's van uw familie. ${it.says}` : it.says;
+      say(line, () => { familyTimer = setTimeout(show, 2500); });
+    };
+    show();
+  }
+
+  $("#nfc").addEventListener("click", () => nfcScan(C.demoTag));     // DEMO: a click = scanning the demo bracelet
+  $("#nfc").addEventListener("keydown", (e) => { if (e.key === "Enter") nfcScan(C.demoTag); });
+
+  // keyboard-style NFC reader: fast typed characters followed by Enter
+  let tagBuf = "", tagTime = 0;
+  addEventListener("keydown", (e) => {
+    const t = performance.now();
+    if (t - tagTime > 120) tagBuf = "";
+    tagTime = t;
+    if (e.key === "Enter" && tagBuf.length >= 4) { nfcScan(tagBuf); tagBuf = ""; return; }
+    if (e.key.length === 1 && /[0-9a-f:]/i.test(e.key)) tagBuf += e.key;
+  });
+
+  // USB-serial Arduino: press N once to choose the port; the Arduino sends one tag id per line
+  async function connectSerial() {
+    if (!("serial" in navigator)) { console.warn("Web Serial not supported in this browser"); return; }
+    try {
+      const port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 9600 });
+      const reader = port.readable.pipeThrough(new TextDecoderStream()).getReader();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read(); if (done) break;
+        buf += value; let n;
+        while ((n = buf.indexOf(String.fromCharCode(10))) >= 0) { const line = buf.slice(0, n).trim(); buf = buf.slice(n + 1); if (line) nfcScan(line); }
+      }
+    } catch (err) { console.warn("Serial connection failed:", err); }
+  }
 
   /* ----- keyboard: D = debug, C = camera on/off ----- */
   const debugEl = $("#debug"); let debugOn = false;
   addEventListener("keydown", (e) => {
     if (e.key === "d" || e.key === "D") { debugOn = !debugOn; debugEl.hidden = !debugOn; }
     if (e.key === "c" || e.key === "C") window.toggleCamera && window.toggleCamera();
+    if (e.key === "n" || e.key === "N") connectSerial();
   });
 
   home();

@@ -6,7 +6,7 @@
 <title>Vitalis Herinneringenwand</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div id="viewport">
@@ -27,14 +27,21 @@
       </div>
     </section>
 
-    <!-- FAMILY QR CARD -->
-    <section id="qr" class="frame frame--card">
-      <div class="frame__mat qr__inner">
-        <div class="qr__code"><svg id="qrSvg" viewBox="0 0 29 29" shape-rendering="crispEdges"></svg><span>QR-code · demo</span></div>
+    <!-- NFC BRACELET BOX: resident holds their bracelet here to see photos from family -->
+    <section id="nfc" class="frame frame--card" role="button" tabindex="0" aria-label="Houd uw armband hier">
+      <div class="frame__mat nfc__inner">
+        <div class="nfc__pad">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="54" fill="#e7efe9"/>
+            <path d="M58 40c10 10 10 30 0 40M68 32c15 15 15 41 0 56M78 24c20 20 20 52 0 72" fill="none" stroke="#173d2c" stroke-width="6" stroke-linecap="round"/>
+            <rect x="26" y="44" width="22" height="32" rx="8" fill="#2e7d5b"/>
+          </svg>
+          <span class="nfc__ring"></span>
+        </div>
         <div>
-          <div class="qr__kicker">Voor familie</div>
-          <div class="qr__title">Voeg samen herinneringen toe</div>
-          <div class="qr__body">Scan de QR-code om foto's en verhalen te delen.</div>
+          <div class="qr__kicker">Foto's van uw familie</div>
+          <div class="qr__title">Houd uw armband hier</div>
+          <div class="qr__body">Dan ziet u de foto's die uw familie heeft gestuurd.</div>
         </div>
       </div>
     </section>
@@ -43,10 +50,10 @@
     <div id="debug" hidden></div>
   </div>
 </div>
-<script src="content.js?v=8"></script>
-<script src="sound.js?v=8"></script>
-<script src="illustrations.js?v=8"></script>
-<script src="app.js?v=8"></script>
-<script type="module" src="tracking.js?v=8"></script>
+<script src="content.js?v=10"></script>
+<script src="sound.js?v=10"></script>
+<script src="illustrations.js?v=10"></script>
+<script src="app.js?v=10"></script>
+<script type="module" src="tracking.js?v=10"></script>
 </body>
 </html>
