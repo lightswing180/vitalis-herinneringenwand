@@ -92,10 +92,11 @@ We have a working prototype of the interactive memory wall for Vitalis. It runs 
 | File | What it is |
 |---|---|
 | `index.html`, `style.css` | The wall page and its look |
-| `app.js` | Behaviour: motion, stories, home rotation, steps, narrator, speech |
-| `content.js` | **All texts**: stories, help steps, keywords. Edit texts here |
-| `sound.js` | Soundscapes per photo |
+| `app.js` | Behaviour: presence, sleep mode, home videos, steps, narrator, speech, NFC |
+| `content.js` | **All texts**: help steps, keywords, NFC demo resident. Edit texts here |
 | `tracking.js` | Camera body tracking |
-| `images/` | Archive photos, credits and generated step illustrations |
+| `images/` | Archive photos, credits, step illustrations, demo family photos, sleep painting |
+| `videos/` | The 10 AI how-to clips |
+| `COMMITS.md` | Full commit history with changed files |
 | `docs/design.md` | Design decisions |
 | `README.md` | How to run it |
