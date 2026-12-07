@@ -7,9 +7,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#1d2a22;font-family:Inter,system-ui,sans-serif}
-  #css,#gl{position:fixed;inset:0}
-  #gl{pointer-events:none}
-  #css iframe{border:0;background:#efe6d8}
+  #css,#gl{position:fixed;inset:0;pointer-events:none}
+  #css iframe{border:0;background:transparent}
   /* HUD */
   #cross{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;
          background:rgba(248,244,236,.9);box-shadow:0 0 0 2px rgba(23,61,44,.6);transition:transform .15s,background .15s;pointer-events:none}
@@ -38,8 +37,8 @@
 </style>
 </head>
 <body>
-<div id="css"></div>
 <canvas id="gl"></canvas>
+<div id="css"></div>
 <div id="cross"></div>
 <div id="hint">Walk up to the wall</div>
 <div id="status"><b>Herinneringenwand</b><br><span class="dot" id="dot"></span><span id="state">loading…</span></div>
@@ -86,7 +85,7 @@ document.getElementById("css").appendChild(cssRenderer.domElement);
 
 const scene = new THREE.Scene();
 const cssScene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xe9dfcf, 12, 30);
+scene.fog = new THREE.Fog(0xefe6d8, 12, 30);
 const camera = new THREE.PerspectiveCamera(68, 1, 0.05, 60);
 camera.position.set(0.9, EYE, 9.5);
 let yaw = 0.18, pitch = -0.02;                                     // looking down the hallway, slightly towards the wall
@@ -130,8 +129,8 @@ const plaqueTex = (txt) => canvasTex(256, 128, (g, w, h) => {
 
 /* ---------- materials ---------- */
 const M = {
-  wall: new THREE.MeshLambertMaterial({ color: 0xece2d2 }),
-  wainscot: new THREE.MeshLambertMaterial({ color: 0xd9c9b0 }),
+  wall: new THREE.MeshLambertMaterial({ color: 0xefe6d8 }),
+  wainscot: new THREE.MeshLambertMaterial({ color: 0xdccbb3 }),
   ceiling: new THREE.MeshLambertMaterial({ color: 0xf6f1e8 }),
   floor: new THREE.MeshLambertMaterial({ map: floorTex }),
   wood: new THREE.MeshLambertMaterial({ color: 0x7a4a24 }),
@@ -173,13 +172,7 @@ for (const side of [-1, 1]) {
 
 /* ---------- the memory wall: wooden panel + live page ---------- */
 const WX = -HALF_W + 0.012;
-// wooden panel around the screen (option C: one screen behind a wooden panel)
-const trim = 0.09;
-box(0.05, trim, WALL_W + trim * 2, M.wood, WX, WALL_Y + WALL_H / 2 + trim / 2, 0);
-box(0.05, trim, WALL_W + trim * 2, M.wood, WX, WALL_Y - WALL_H / 2 - trim / 2, 0);
-box(0.05, WALL_H, trim, M.wood, WX, WALL_Y, WALL_W / 2 + trim / 2);
-box(0.05, WALL_H, trim, M.wood, WX, WALL_Y, -WALL_W / 2 - trim / 2);
-box(0.06, 0.02, WALL_W + trim * 2, M.gold, WX + 0.01, WALL_Y + WALL_H / 2 + trim, 0);
+const trim = 0;
 // little name plate under the wall
 const plate = plane(0.9, 0.16, new THREE.MeshLambertMaterial({ map: canvasTex(720, 128, (g, w, h) => {
   g.fillStyle = "#c9a24e"; g.fillRect(0, 0, w, h); g.fillStyle = "#f3e2b0"; g.fillRect(6, 6, w - 12, h - 12);
@@ -192,13 +185,18 @@ const plate = plane(0.9, 0.16, new THREE.MeshLambertMaterial({ map: canvasTex(72
 const frame = document.createElement("iframe");
 frame.src = "index.html?embed=1";
 frame.style.width = "1920px"; frame.style.height = "1080px"; frame.style.pointerEvents = "none";
+frame.addEventListener("load", () => {
+  const st = frame.contentDocument.createElement("style");
+  st.textContent = "html,body,#stage{background:transparent!important}";
+  frame.contentDocument.head.appendChild(st);
+});
 const wallObj = new CSS3DObject(frame);
 wallObj.position.set(WX, WALL_Y, 0);
 wallObj.rotation.y = Math.PI / 2;
 wallObj.scale.setScalar(1 / PX);
 cssScene.add(wallObj);
-// a transparent "hole" in the WebGL layer where the page shows through (and the target we aim at)
-const hole = plane(WALL_W, WALL_H, new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, side: THREE.DoubleSide }),
+// invisible plane over the page, used to work out what you are looking at
+const hole = plane(WALL_W, WALL_H, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }),
   [WX, WALL_Y, 0], [0, Math.PI / 2, 0]);
 
 /* ---------- doors, bench, plants, lights ---------- */
@@ -223,7 +221,7 @@ function plant(x, z) {
     l.position.set(x + Math.sin(i * 2.1) * 0.14, 0.55 + (i % 4) * 0.13, z + Math.cos(i * 2.1) * 0.14); scene.add(l);
   }
 }
-plant(HALF_W - 0.35, -1.25); plant(-HALF_W + 0.35, 3.1); plant(HALF_W - 0.35, -11.8);
+plant(HALF_W - 0.35, -1.25); plant(HALF_W - 0.35, 3.1); plant(HALF_W - 0.35, -11.8);
 // ceiling lights
 scene.add(new THREE.HemisphereLight(0xfff8ec, 0xb89a74, 0.95));
 for (let z = -10.5; z <= 10.5; z += 3.5) {
@@ -287,8 +285,7 @@ function scanBracelet() {
 }
 function wallState() {
   const d = D(); if (!d || !d.querySelector("#big")) return "loading…";
-  const big = d.querySelector("#big");
-  if (big.classList.contains("is-sleep")) return "Sleeping: showing a painting";
+  if (d.querySelector("#big .is-sleep")) return "Sleeping: showing a painting";
   if (d.querySelector(".family-photo") && d.querySelector(".is-family")) return "Showing family photos";
   if (d.querySelector(".tstep")) return "Step by step";
   return "Awake: showing how-to videos";
@@ -320,7 +317,7 @@ function chime() {
 /* ---------- loop ---------- */
 const hintEl = document.getElementById("hint"), crossEl = document.getElementById("cross");
 const stateEl = document.getElementById("state"), dotEl = document.getElementById("dot");
-let last = performance.now(), walked = 0, bob = 0;
+let last = performance.now(), walked = 0, bob = 0, lastNear = performance.now();
 function setHint(html) { if (hintEl.innerHTML !== html) hintEl.innerHTML = html; hintEl.style.opacity = html ? 1 : 0; }
 
 function loop(now) {
@@ -346,6 +343,9 @@ function loop(now) {
   const near = camera.position.x < 1.4 && Math.abs(camera.position.z) < WALL_W / 2 + 1.6;
   const v = W() && W().VIEWER;
   if (v) { v.source = "camera"; v.present = near; v.x = (WALL_W / 2 - camera.position.z) * PX; }
+  // walked away in the middle of the steps? after 6 s send the wall home, so it can fall asleep
+  if (near) lastNear = now;
+  else if (now - lastNear > 6000 && D()) { const back = D().querySelector('[data-go="home"]'); if (back) { back.click(); lastNear = now; } }
 
   // aiming + hints
   updateAim();
