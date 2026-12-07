@@ -37,6 +37,12 @@ Open `http://localhost:8765` and press **F11** for full screen.
 | **N** | Connect an Arduino NFC reader over USB |
 | Click the NFC box | Demo scan with a fictional resident |
 
+## Walk the hallway (first-person demo)
+
+Open `http://localhost:8765/walk.html` to walk down a 3D care-home hallway with the real wall on it.
+Walk with **W A S D**, look with the mouse, **click** what you look at, and press **E** at the box to scan the demo bracelet.
+Walk away and the wall falls asleep as a painting; walk up and it wakes. Built with Three.js; the wall itself is the live `index.html`.
+
 ## NFC bracelet (Arduino)
 
 - **Arduino over USB:** press **N** and pick the port. The Arduino sends one tag ID per line at 9600 baud, for example `04A1B2C3D4`.
@@ -48,6 +54,7 @@ Open `http://localhost:8765` and press **F11** for full screen.
 | File | What it is |
 |---|---|
 | `index.html`, `style.css` | The wall page and its look |
+| `walk.html` | First-person 3D hallway with the live wall |
 | `app.js` | Behaviour: presence, sleep mode, videos, steps, narrator, speech, NFC |
 | `content.js` | **All texts**: help steps, keywords, NFC residents. Edit texts here |
 | `tracking.js` | Camera body tracking (MediaPipe) |
