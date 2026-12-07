@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitalis Herinneringenwand · Walk the hallway</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1d2a22;font-family:Inter,system-ui,sans-serif}
+  #css,#gl{position:fixed;inset:0}
+  #gl{pointer-events:none}
+  #css iframe{border:0;background:#efe6d8}
+  /* HUD */
+  #cross{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;
+         background:rgba(248,244,236,.9);box-shadow:0 0 0 2px rgba(23,61,44,.6);transition:transform .15s,background .15s;pointer-events:none}
+  #cross.hot{transform:scale(2.2);background:rgba(201,162,78,.95)}
+  #hint{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);padding:14px 26px;border-radius:999px;
+        background:rgba(23,61,44,.9);color:#f8f4ec;font-size:20px;font-weight:500;white-space:nowrap;
+        box-shadow:0 10px 30px rgba(0,0,0,.25);transition:opacity .25s;pointer-events:none}
+  #hint kbd{display:inline-block;min-width:1.4em;padding:2px 8px;margin:0 3px;border-radius:6px;background:#f8f4ec;color:#173d2c;
+            font:600 16px Inter,sans-serif;text-align:center}
+  #status{position:fixed;left:24px;top:22px;padding:10px 16px;border-radius:12px;background:rgba(248,244,236,.88);
+          color:#173d2c;font-size:15px;line-height:1.5;pointer-events:none}
+  #status b{font-family:"Libre Baskerville",serif}
+  #status .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#9aa39d}
+  #status .dot.on{background:#2e7d5b}
+  /* start / pause screen */
+  #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(23,40,30,.78);
+         backdrop-filter:blur(6px);cursor:pointer}
+  #start .card{max-width:620px;padding:46px 54px;border-radius:22px;background:#f8f4ec;color:#1f2a24;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+  #start .k{font:600 14px Inter;letter-spacing:.3em;text-transform:uppercase;color:#a0802f}
+  #start h1{font:700 44px/1.1 "Libre Baskerville",serif;color:#173d2c;margin:14px 0 14px}
+  #start p{font-size:18px;line-height:1.55;color:#4b544f;margin:0 0 22px}
+  #start ul{list-style:none;padding:0;margin:0 0 28px;display:grid;grid-template-columns:auto 1fr;gap:10px 18px;font-size:17px}
+  #start kbd{display:inline-block;padding:3px 9px;border-radius:7px;background:#173d2c;color:#f8f4ec;font:600 14px Inter;margin-right:3px}
+  #start .go{display:inline-block;padding:16px 34px;border-radius:999px;background:#173d2c;color:#f8f4ec;font-size:19px;font-weight:600}
+  #start.hidden{display:none}
+</style>
+</head>
+<body>
+<div id="css"></div>
+<canvas id="gl"></canvas>
+<div id="cross"></div>
+<div id="hint">Walk up to the wall</div>
+<div id="status"><b>Herinneringenwand</b><br><span class="dot" id="dot"></span><span id="state">loading…</span></div>
+
+<div id="start">
+  <div class="card">
+    <div class="k">Vitalis · Eindhoven</div>
+    <h1>Walk the hallway</h1>
+    <p>You're a resident walking down the hallway. When nobody is near, the wall rests as a painting. Walk up to it and it wakes, greets you and shows how to put on your compression socks.</p>
+    <ul>
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div>Walk (hold <kbd>Shift</kbd> to go faster)</div>
+      <div><kbd>Mouse</kbd></div><div>Look around</div>
+      <div><kbd>Click</kbd></div><div>Press what you're looking at on the wall</div>
+      <div><kbd>E</kbd></div><div>Hold your bracelet to the box: family photos</div>
+      <div><kbd>Esc</kbd></div><div>Pause</div>
+    </ul>
+    <span class="go">Click to start</span>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { CSS3DRenderer, CSS3DObject } from "three/addons/renderers/CSS3DRenderer.js";
+
+/* ---------- world layout (metres) ----------
+   Hallway runs along z. The memory wall hangs on the left wall (x = -HALF_W), centred at z = 0. */
+const HALF_W = 2, LEN = 13, HEIGHT = 3, EYE = 1.6;
+const WALL_W = 3.6, WALL_H = WALL_W * 1080 / 1920, WALL_Y = 1.5;   // the live wall page, 16:9
+const PX = 1920 / WALL_W;                                         // page pixels per metre
+
+const glCanvas = document.getElementById("gl");
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const cssRenderer = new CSS3DRenderer();
+document.getElementById("css").appendChild(cssRenderer.domElement);
+
+const scene = new THREE.Scene();
+const cssScene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xe9dfcf, 12, 30);
+const camera = new THREE.PerspectiveCamera(68, 1, 0.05, 60);
+camera.position.set(0.9, EYE, 9.5);
+let yaw = 0.18, pitch = -0.02;                                     // looking down the hallway, slightly towards the wall
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  cssRenderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+/* ---------- textures drawn in code ---------- */
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
+  t.anisotropy = 8; return t;
+}
+const floorTex = canvasTex(512, 512, (g, w, h) => {
+  const rows = 8;
+  for (let r = 0; r < rows; r++) {
+    let x = -(r % 2) * 160;
+    while (x < w) {
+      const len = 220 + ((r * 37 + x) % 90);
+      const tone = 150 + ((r * 53 + x * 7) % 26);
+      g.fillStyle = `rgb(${tone + 40},${tone + 8},${tone - 40})`;
+      g.fillRect(x, r * h / rows, len, h / rows);
+      g.fillStyle = "rgba(60,35,15,.35)"; g.fillRect(x, r * h / rows, 2, h / rows);
+      for (let i = 0; i < 6; i++) { g.fillStyle = "rgba(90,55,25,.08)"; g.fillRect(x, r * h / rows + 6 + i * 9, len, 2); }
+      x += len;
+    }
+    g.fillStyle = "rgba(60,35,15,.4)"; g.fillRect(0, r * h / rows, w, 2);
+  }
+}, [3, 10]);
+const plaqueTex = (txt) => canvasTex(256, 128, (g, w, h) => {
+  g.fillStyle = "#f8f4ec"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "#c9a24e"; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12);
+  g.fillStyle = "#173d2c"; g.font = "700 64px 'Libre Baskerville', serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(txt, w / 2, h / 2 + 4);
+});
+
+/* ---------- materials ---------- */
+const M = {
+  wall: new THREE.MeshLambertMaterial({ color: 0xece2d2 }),
+  wainscot: new THREE.MeshLambertMaterial({ color: 0xd9c9b0 }),
+  ceiling: new THREE.MeshLambertMaterial({ color: 0xf6f1e8 }),
+  floor: new THREE.MeshLambertMaterial({ map: floorTex }),
+  wood: new THREE.MeshLambertMaterial({ color: 0x7a4a24 }),
+  woodDark: new THREE.MeshLambertMaterial({ color: 0x5a3418 }),
+  gold: new THREE.MeshLambertMaterial({ color: 0xc9a24e }),
+  door: new THREE.MeshLambertMaterial({ color: 0x9a6a3e }),
+  green: new THREE.MeshLambertMaterial({ color: 0x2e7d5b }),
+  leaf: new THREE.MeshLambertMaterial({ color: 0x3f7a4c }),
+  pot: new THREE.MeshLambertMaterial({ color: 0xb8673e }),
+  light: new THREE.MeshBasicMaterial({ color: 0xfff6e0 }),
+  window: new THREE.MeshBasicMaterial({ color: 0xcfe3ec }),
+};
+const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; };
+const plane = (w, h, mat, pos, rot) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(...pos); m.rotation.set(...rot); scene.add(m); return m; };
+
+/* ---------- hallway ---------- */
+plane(HALF_W * 2, LEN * 2, M.floor, [0, 0, 0], [-Math.PI / 2, 0, 0]);
+plane(HALF_W * 2, LEN * 2, M.ceiling, [0, HEIGHT, 0], [Math.PI / 2, 0, 0]);
+plane(LEN * 2, HEIGHT, M.wall, [-HALF_W, HEIGHT / 2, 0], [0, Math.PI / 2, 0]);
+plane(LEN * 2, HEIGHT, M.wall, [HALF_W, HEIGHT / 2, 0], [0, -Math.PI / 2, 0]);
+plane(HALF_W * 2, HEIGHT, M.wall, [0, HEIGHT / 2, -LEN], [0, 0, 0]);
+plane(HALF_W * 2, HEIGHT, M.wall, [0, HEIGHT / 2, LEN], [0, Math.PI, 0]);
+// far window, letting daylight in
+plane(1.8, 1.5, M.window, [0, 1.6, -LEN + 0.01], [0, 0, 0]);
+box(1.96, 0.08, 0.06, M.wood, 0, 0.82, -LEN + 0.03); box(1.96, 0.08, 0.06, M.wood, 0, 2.38, -LEN + 0.03);
+box(0.08, 1.6, 0.06, M.wood, -0.94, 1.6, -LEN + 0.03); box(0.08, 1.6, 0.06, M.wood, 0.94, 1.6, -LEN + 0.03); box(0.05, 1.5, 0.05, M.wood, 0, 1.6, -LEN + 0.03);
+// skirting, wainscot and handrails (care-home hallway); the rail stops around the memory wall
+const gap = WALL_W / 2 + 0.35;
+for (const side of [-1, 1]) {
+  const x = side * (HALF_W - 0.01), rot = [0, -side * Math.PI / 2, 0];
+  for (const [z0, z1] of side < 0 ? [[-LEN, -gap], [gap, LEN]] : [[-LEN, LEN]]) {
+    const len = z1 - z0, zc = (z0 + z1) / 2;
+    plane(len, 0.85, M.wainscot, [x, 0.425, zc], rot);
+    box(0.06, 0.06, len, M.wood, side * (HALF_W - 0.07), 0.9, zc);
+    for (let z = z0 + 0.4; z < z1; z += 2) box(0.04, 0.05, 0.08, M.woodDark, side * (HALF_W - 0.03), 0.9, z);
+  }
+  box(0.02, 0.12, LEN * 2, M.woodDark, side * (HALF_W - 0.01), 0.06, 0);
+}
+
+/* ---------- the memory wall: wooden panel + live page ---------- */
+const WX = -HALF_W + 0.012;
+// wooden panel around the screen (option C: one screen behind a wooden panel)
+const trim = 0.09;
+box(0.05, trim, WALL_W + trim * 2, M.wood, WX, WALL_Y + WALL_H / 2 + trim / 2, 0);
+box(0.05, trim, WALL_W + trim * 2, M.wood, WX, WALL_Y - WALL_H / 2 - trim / 2, 0);
+box(0.05, WALL_H, trim, M.wood, WX, WALL_Y, WALL_W / 2 + trim / 2);
+box(0.05, WALL_H, trim, M.wood, WX, WALL_Y, -WALL_W / 2 - trim / 2);
+box(0.06, 0.02, WALL_W + trim * 2, M.gold, WX + 0.01, WALL_Y + WALL_H / 2 + trim, 0);
+// little name plate under the wall
+const plate = plane(0.9, 0.16, new THREE.MeshLambertMaterial({ map: canvasTex(720, 128, (g, w, h) => {
+  g.fillStyle = "#c9a24e"; g.fillRect(0, 0, w, h); g.fillStyle = "#f3e2b0"; g.fillRect(6, 6, w - 12, h - 12);
+  g.fillStyle = "#3d2a12"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = "700 44px 'Libre Baskerville', serif"; g.fillText("Herinneringenwand", w / 2, h / 2 - 14);
+  g.font = "500 24px Inter, sans-serif"; g.fillText("in samenwerking met het Eindhovens fotoarchief", w / 2, h / 2 + 28);
+}) }), [WX + 0.03, WALL_Y - WALL_H / 2 - trim - 0.14, 0], [0, Math.PI / 2, 0]);
+
+// the live wall: the real index.html in an iframe, placed in 3D
+const frame = document.createElement("iframe");
+frame.src = "index.html?embed=1";
+frame.style.width = "1920px"; frame.style.height = "1080px"; frame.style.pointerEvents = "none";
+const wallObj = new CSS3DObject(frame);
+wallObj.position.set(WX, WALL_Y, 0);
+wallObj.rotation.y = Math.PI / 2;
+wallObj.scale.setScalar(1 / PX);
+cssScene.add(wallObj);
+// a transparent "hole" in the WebGL layer where the page shows through (and the target we aim at)
+const hole = plane(WALL_W, WALL_H, new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, side: THREE.DoubleSide }),
+  [WX, WALL_Y, 0], [0, Math.PI / 2, 0]);
+
+/* ---------- doors, bench, plants, lights ---------- */
+const doors = [[HALF_W, -8, "14"], [HALF_W, -2.4, "12"], [HALF_W, 4.2, "10"], [-HALF_W, -8, "15"], [-HALF_W, 7, "11"]];
+for (const [x, z, n] of doors) {
+  const s = Math.sign(x), inX = x - s * 0.03;
+  box(0.06, 2.15, 1.05, M.door, inX, 1.075, z);
+  box(0.08, 2.25, 0.06, M.wood, x - s * 0.04, 1.125, z - 0.555); box(0.08, 2.25, 0.06, M.wood, x - s * 0.04, 1.125, z + 0.555);
+  box(0.08, 0.06, 1.17, M.wood, x - s * 0.04, 2.25, z);
+  box(0.06, 0.04, 0.16, M.gold, x - s * 0.08, 1.0, z + 0.36);
+  plane(0.3, 0.15, new THREE.MeshLambertMaterial({ map: plaqueTex(n) }), [x - s * 0.07, 1.62, z + 0.75], [0, -s * Math.PI / 2, 0]);
+}
+// bench facing the memory wall
+box(0.42, 0.06, 1.6, M.wood, HALF_W - 0.3, 0.46, 0.2);
+box(0.06, 0.42, 1.6, M.wood, HALF_W - 0.1, 0.72, 0.2);
+for (const dz of [-0.7, 0.7]) box(0.38, 0.44, 0.06, M.woodDark, HALF_W - 0.3, 0.22, 0.2 + dz);
+// plants
+function plant(x, z) {
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.4, 20), M.pot); pot.position.set(x, 0.2, z); scene.add(pot);
+  for (let i = 0; i < 7; i++) {
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.17 + (i % 3) * 0.04, 12, 10), M.leaf);
+    l.position.set(x + Math.sin(i * 2.1) * 0.14, 0.55 + (i % 4) * 0.13, z + Math.cos(i * 2.1) * 0.14); scene.add(l);
+  }
+}
+plant(HALF_W - 0.35, -1.25); plant(-HALF_W + 0.35, 3.1); plant(HALF_W - 0.35, -11.8);
+// ceiling lights
+scene.add(new THREE.HemisphereLight(0xfff8ec, 0xb89a74, 0.95));
+for (let z = -10.5; z <= 10.5; z += 3.5) {
+  box(0.7, 0.03, 1.1, M.light, 0, HEIGHT - 0.02, z);
+  const p = new THREE.PointLight(0xffefd0, 7, 7, 1.6); p.position.set(0, HEIGHT - 0.3, z); scene.add(p);
+}
+const spot = new THREE.SpotLight(0xfff2d6, 14, 7, 0.75, 0.6, 1.4);
+spot.position.set(0.4, HEIGHT - 0.05, 0); spot.target.position.set(-HALF_W, WALL_Y, 0); scene.add(spot, spot.target);
+
+/* ---------- controls ---------- */
+const keys = {};
+const startEl = document.getElementById("start");
+let started = false;
+addEventListener("keydown", (e) => { keys[e.code] = true; if (e.code === "KeyE") scanBracelet(); });
+addEventListener("keyup", (e) => { keys[e.code] = false; });
+startEl.addEventListener("click", () => { started = true; document.body.requestPointerLock(); initAudio(); });
+document.addEventListener("pointerlockchange", () => {
+  const locked = document.pointerLockElement === document.body;
+  startEl.classList.toggle("hidden", locked);
+  startEl.querySelector(".go").textContent = started ? "Click to continue" : "Click to start";
+});
+addEventListener("mousemove", (e) => {
+  if (document.pointerLockElement !== document.body) return;
+  yaw -= e.movementX * 0.0022; pitch -= e.movementY * 0.0022;
+  pitch = Math.max(-1.2, Math.min(1.2, pitch));
+});
+addEventListener("mousedown", () => { if (document.pointerLockElement === document.body) pressAim(); });
+
+/* ---------- talking to the wall page ---------- */
+const W = () => frame.contentWindow, D = () => frame.contentDocument;
+const ray = new THREE.Raycaster(), centre = new THREE.Vector2(0, 0);
+let aim = null;                                     // { el, x, y } on the page, or null
+function updateAim() {
+  aim = null;
+  ray.setFromCamera(centre, camera);
+  const hit = ray.intersectObject(hole)[0];
+  if (!hit || hit.distance > 4.5 || !D()) return;
+  const x = hit.uv.x * 1920, y = (1 - hit.uv.y) * 1080;
+  const el = D().elementFromPoint(x, y);
+  const target = el && el.closest("button, #nfc, [role=button], a");
+  aim = { el: target, raw: el, x, y };
+}
+function fire(el, type, x, y) {
+  const Ev = type.startsWith("pointer") ? W().PointerEvent : W().MouseEvent;
+  el.dispatchEvent(new Ev(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, view: W() }));
+}
+function pressAim() {
+  if (!aim || !aim.raw) return;
+  fire(aim.raw, "pointerdown", aim.x, aim.y);
+  if (aim.el) { fire(aim.el, "pointerup", aim.x, aim.y); fire(aim.el, "click", aim.x, aim.y); clickSound(); }
+}
+function nearNfc() {
+  const d = D(); if (!d) return false;
+  const r = d.querySelector("#nfc").getBoundingClientRect();
+  const z = WALL_W / 2 - (r.x + r.width / 2) / PX;          // page x -> hallway z
+  return Math.hypot(camera.position.x - WX, camera.position.z - z) < 2.3;
+}
+function scanBracelet() {
+  if (document.pointerLockElement !== document.body || !W() || !W().nfcScan || !nearNfc()) return;
+  W().nfcScan("DEMO"); chime();
+}
+function wallState() {
+  const d = D(); if (!d || !d.querySelector("#big")) return "loading…";
+  const big = d.querySelector("#big");
+  if (big.classList.contains("is-sleep")) return "Sleeping: showing a painting";
+  if (d.querySelector(".family-photo") && d.querySelector(".is-family")) return "Showing family photos";
+  if (d.querySelector(".tstep")) return "Step by step";
+  return "Awake: showing how-to videos";
+}
+
+/* ---------- sound: footsteps, click, chime ---------- */
+let ac = null;
+function initAudio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); }
+function noiseHit(freq, gain, dur) {
+  if (!ac) return;
+  const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = freq;
+  const g = ac.createGain(); g.gain.value = gain;
+  src.connect(f).connect(g).connect(ac.destination); src.start();
+}
+const step = () => noiseHit(420 + Math.random() * 120, 0.22, 0.09);
+const clickSound = () => noiseHit(1800, 0.12, 0.04);
+function chime() {
+  if (!ac) return;
+  [784, 1047, 1319].forEach((f, i) => {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.08;
+    o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.08, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.7);
+  });
+}
+
+/* ---------- loop ---------- */
+const hintEl = document.getElementById("hint"), crossEl = document.getElementById("cross");
+const stateEl = document.getElementById("state"), dotEl = document.getElementById("dot");
+let last = performance.now(), walked = 0, bob = 0;
+function setHint(html) { if (hintEl.innerHTML !== html) hintEl.innerHTML = html; hintEl.style.opacity = html ? 1 : 0; }
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const locked = document.pointerLockElement === document.body;
+  // move
+  const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  const s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  const speed = (keys.ShiftLeft || keys.ShiftRight ? 2.6 : 1.4) * dt;
+  if (locked && (f || s)) {
+    const len = Math.hypot(f, s);
+    const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) / len * speed;
+    const dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) / len * speed;
+    camera.position.x = Math.max(-HALF_W + 0.55, Math.min(HALF_W - 0.45, camera.position.x + dx));
+    camera.position.z = Math.max(-LEN + 0.5, Math.min(LEN - 0.5, camera.position.z + dz));
+    walked += speed; bob += speed * 6.5;
+    if (walked > 0.62) { walked = 0; step(); }
+  }
+  camera.position.y = EYE + Math.sin(bob) * 0.025;
+  camera.rotation.set(pitch, yaw, 0, "YXZ");
+
+  // presence: tell the wall someone is standing in front of it
+  const near = camera.position.x < 1.4 && Math.abs(camera.position.z) < WALL_W / 2 + 1.6;
+  const v = W() && W().VIEWER;
+  if (v) { v.source = "camera"; v.present = near; v.x = (WALL_W / 2 - camera.position.z) * PX; }
+
+  // aiming + hints
+  updateAim();
+  crossEl.classList.toggle("hot", !!(aim && aim.el));
+  if (!locked) setHint("");
+  else if (aim && aim.el && aim.el.id === "nfc") setHint("<kbd>E</kbd> or <kbd>Click</kbd> hold your bracelet to the box");
+  else if (aim && aim.el) setHint(`<kbd>Click</kbd> ${aim.el.textContent.trim().replace(/\s+/g, " ").slice(0, 40)}`);
+  else if (nearNfc() && near) setHint("<kbd>E</kbd> hold your bracelet to the box");
+  else if (!near) setHint("Walk up to the memory wall <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>");
+  else setHint("Look at a button and <kbd>Click</kbd>");
+  const st = wallState();
+  if (stateEl.textContent !== st) stateEl.textContent = st;
+  dotEl.classList.toggle("on", !/Sleeping|loading/.test(st));
+
+  renderer.render(scene, camera);
+  cssRenderer.render(cssScene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// test hook: lets an automated check move the player without a mouse
+window.WALK = { camera, setYaw: (y, p = 0) => { yaw = y; pitch = p; }, aim: () => aim, press: pressAim, scan: () => { W().nfcScan("DEMO"); }, state: wallState };
+</script>
+</body>
+</html>
